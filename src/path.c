@@ -7,6 +7,9 @@ char* get_config_filepath() {
     char* conf_dir_base = getenv("XDG_CONFIG_HOME");
     if (conf_dir_base == NULL || strcmp(conf_dir_base, "")) {
         char* home_dir = getenv("SUDO_HOME");
+        if (home_dir == NULL) {
+            home_dir = getenv("HOME");
+        }
         char* temp[(sizeof home_dir + sizeof ".config/") * sizeof(char)] = {0};
         strcpy((char*) temp, home_dir);
         
