@@ -3,6 +3,7 @@ A tiny daemon which translates the default 1-12 keys (which print out '1' to '='
 
 ## Usage
 The daemon needs to be run as root as it accesses the /dev/input files. It takes no arguments.
+Alternatively, you can add your user account to the group which owns device files (called input on my system).
 
 ## Config
 The config file should be at $XDG_CONFIG_HOME/scimitar_se_remapper/binds.conf (this should be /home/username/.config/scimitar_se_remapper/binds.conf by default).
@@ -20,7 +21,7 @@ Example:
 Any skipped keys will be passed through as normal.
 
 ## Todo
-- Config file with keybinds
+- Reloading config file on signal
 - Better robustness (currently breaks if the mouse is unplugged while the daemon is active)
 
 ## Building
