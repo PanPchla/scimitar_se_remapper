@@ -20,6 +20,16 @@
 #define SCIMITAR_WIRELESS_PRODUCT 0x2b00
 #define SCIMITAR_WIRELESS_VERSION 0x111
 
+// Input device ID: bus 0x3 vendor 0x1b1c product 0x2b22 version 0x111
+#define SCIMITAR_WIRED_VENDOR 0x1b1c
+#define SCIMITAR_WIRED_PRODUCT 0x2b22
+#define SCIMITAR_WIRED_VERSION 0x111
+
+// Input device ID: bus 0x5 vendor 0x1b1c product 0x2b22 version 0x708
+#define SCIMITAR_BLUETOOTH_VENDOR 0x1b1c
+#define SCIMITAR_BLUETOOTH_PRODUCT 0x2b22
+#define SCIMITAR_BLUETOOTH_VERSION 0x708
+
 char* config_path;
 int* BINDS;
 
@@ -37,6 +47,18 @@ int match_device(char* file_path) {
     if (libevdev_get_id_vendor(dev) == SCIMITAR_WIRELESS_VENDOR
         && libevdev_get_id_product(dev) == SCIMITAR_WIRELESS_PRODUCT
         && libevdev_get_id_version(dev) == SCIMITAR_WIRELESS_VERSION
+        && libevdev_has_event_code(dev, EV_KEY, KEY_A)
+        && libevdev_has_event_code(dev, EV_LED, LED_NUML)) {
+            ret = 1;
+    } else if (libevdev_get_id_vendor(dev) == SCIMITAR_WIRED_VENDOR
+        && libevdev_get_id_product(dev) == SCIMITAR_WIRED_PRODUCT
+        && libevdev_get_id_version(dev) == SCIMITAR_WIRED_VERSION
+        && libevdev_has_event_code(dev, EV_KEY, KEY_A)
+        && libevdev_has_event_code(dev, EV_LED, LED_NUML)) {
+            ret = 1;
+    } else if (libevdev_get_id_vendor(dev) == SCIMITAR_BLUETOOTH_VENDOR
+        && libevdev_get_id_product(dev) == SCIMITAR_BLUETOOTH_PRODUCT
+        && libevdev_get_id_version(dev) == SCIMITAR_BLUETOOTH_VERSION
         && libevdev_has_event_code(dev, EV_KEY, KEY_A)
         && libevdev_has_event_code(dev, EV_LED, LED_NUML)) {
             ret = 1;

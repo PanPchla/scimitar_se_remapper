@@ -22,8 +22,6 @@ Any skipped keys will be passed through as normal.
 ## Todo
 - Config file with keybinds
 - Better robustness (currently breaks if the mouse is unplugged while the daemon is active)
-- Wired support (connecting the mouse with a wire, rather than the wireless dongle, makes it expose a different product and version ids)
-- Investigate the bluetooth mode (probably the same thing as the wire but I have to check)
 
 ## Building
 You will need cmake, make, pkgconf, libevdev and linux-api-headers.
