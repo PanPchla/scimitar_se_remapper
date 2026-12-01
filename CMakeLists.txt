@@ -3,6 +3,14 @@ project(scimitar_se_remapper C)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+option(ENABLE_ASAN "enable asan in debug builds" ON)
+
+if(ENABLE_ASAN)
+    add_compile_options("$<$<CONFIG:Debug>:-fsanitize=address,undefined>")
+    add_compile_options("$<$<CONFIG:Debug>:-fno-omit-frame-pointer>")
+    add_link_options("$<$<CONFIG:Debug>:-fsanitize=address,undefined>")
+endif()
+
 file(GLOB MAIN
 "src/*"
 )
