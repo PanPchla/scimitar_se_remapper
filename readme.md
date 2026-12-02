@@ -6,7 +6,7 @@ The daemon needs to be run as root as it accesses the /dev/input files. It takes
 
 Alternatively, you can add your user account to the group which owns device files (called input on my system).
 
-# Signals
+## Signals
 - USR1: reloads keybinds from the config file
 - USR2: prints current keybinds to stdout
 
