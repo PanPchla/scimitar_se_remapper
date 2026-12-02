@@ -50,3 +50,10 @@ int* load_binds(char* path) {
 
     return binds;
 }
+
+void reload_binds(int** binds, char* path) {
+    int* new_binds = load_binds(path);
+    int* temp = *binds;
+    *binds = new_binds;
+    free(temp);
+}

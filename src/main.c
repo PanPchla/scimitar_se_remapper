@@ -12,6 +12,8 @@
 #include <libevdev/libevdev.h>
 #include <libevdev/libevdev-uinput.h>
 
+#include <signal.h>
+
 #include "binds.h"
 #include "path.h"
 
@@ -32,6 +34,7 @@
 
 char* config_path;
 int* BINDS;
+struct libevdev_uinput* uidev;
 
 int match_device(char* file_path) {
     int ret = 0;
@@ -94,6 +97,48 @@ int get_keypad_fd() {
     return ret;
 }
 
+struct libevdev_uinput* get_outdev() {
+    struct libevdev* template = libevdev_new();
+    libevdev_set_name(template, "Scimitar Keypad Remapped");
+
+    for (int i = 0; i < 12; i++) {
+        if (BINDS[i] != 0) {
+            libevdev_enable_event_code(template, EV_KEY, BINDS[i], NULL);
+        } else {
+            libevdev_enable_event_code(template, EV_KEY, i + 2, NULL);
+        }
+    }
+
+    struct libevdev_uinput* outdev;
+
+    if (libevdev_uinput_create_from_device(template, LIBEVDEV_UINPUT_OPEN_MANAGED, &outdev)) {
+        fputs("failed to create virtual output\n", stderr);
+        return NULL;
+    }
+
+    libevdev_free(template);
+
+    return outdev;
+}
+
+void reload_handler(int sig) {
+    reload_binds(&BINDS, config_path);
+    libevdev_uinput_destroy(uidev);
+    uidev = get_outdev();
+}
+
+void print_binds_handler(int sig) {
+    for (int i = 0; i < 12; i++) {
+        if (BINDS[i] == 0) {
+            const char* temp = libevdev_event_code_get_name(EV_KEY, i + 2);
+            printf("%d: %s\n", i + 1, temp);
+        } else {
+            const char* temp = libevdev_event_code_get_name(EV_KEY, BINDS[i]);
+            printf("%d: %s\n", i + 1, temp);
+        }
+    }
+}
+
 int main() {
     // what are the odds there's no input devices attached?
     if (access("/dev/input/event0", R_OK | W_OK)) {
@@ -121,26 +166,10 @@ int main() {
     libevdev_grab(dev, LIBEVDEV_GRAB);
 
     // set up output
-    struct libevdev* template = libevdev_new();
-    libevdev_set_name(template, "Scimitar Keypad Remapped");
+    uidev = get_outdev();
 
-    for (int i = 0; i < 12; i++) {
-        if (BINDS[i] != 0) {
-            libevdev_enable_event_code(template, EV_KEY, BINDS[i], NULL);
-        } else {
-            libevdev_enable_event_code(template, EV_KEY, i + 2, NULL);
-        }
-    }
-
-
-    struct libevdev_uinput* uidev;
-    if (libevdev_uinput_create_from_device(template, LIBEVDEV_UINPUT_OPEN_MANAGED, &uidev)) {
-        fputs("failed to create virtual output\n", stderr);
-        return -1;
-    }
-
-    libevdev_free(template);
-
+    signal(SIGUSR1, reload_handler);
+    signal(SIGUSR2, print_binds_handler);
 
     // main loop
     struct input_event* event = malloc(sizeof(struct input_event));
