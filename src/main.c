@@ -11,6 +11,7 @@
 #include <linux/input-event-codes.h>
 #include <libevdev/libevdev.h>
 #include <libevdev/libevdev-uinput.h>
+#include <asm-generic/errno-base.h>
 
 #include <signal.h>
 
@@ -85,6 +86,7 @@ int get_keypad_fd() {
         if (file_list[i]->d_type != 4) { // 4 means directory (d_type is not posix, FIX LATER)
             if (match_device(abs_path)) {
                 ret = open(abs_path, O_RDONLY);
+                break;
             }
         }
     }
@@ -165,7 +167,6 @@ int main() {
     libevdev_new_from_fd(fd, &dev);
     libevdev_grab(dev, LIBEVDEV_GRAB);
 
-    // set up output
     uidev = get_outdev();
 
     signal(SIGUSR1, reload_handler);
@@ -174,7 +175,24 @@ int main() {
     // main loop
     struct input_event* event = malloc(sizeof(struct input_event));
     while (1) {
-        libevdev_next_event(dev, LIBEVDEV_READ_FLAG_BLOCKING, event);
+        if (libevdev_next_event(dev, LIBEVDEV_READ_FLAG_BLOCKING, event) == -ENODEV) {
+            signal(SIGUSR1, SIG_DFL);
+            libevdev_free(dev);
+            libevdev_uinput_destroy(uidev);
+            while (1) {
+                fd = get_keypad_fd();
+                if (fd == -1) {
+                    sleep(1);
+                    continue;
+                }
+                break;
+            }
+            libevdev_new_from_fd(fd, &dev);
+            libevdev_grab(dev, LIBEVDEV_GRAB);
+            uidev = get_outdev();
+            signal(SIGUSR1, reload_handler);
+            continue;
+        }
 
         if (event->type == EV_KEY && BINDS[event->code - 2] == 0) {
             libevdev_uinput_write_event(uidev, EV_KEY, event->code, event->value);
