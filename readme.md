@@ -26,7 +26,7 @@ Example:
 Any skipped keys will be passed through as normal.
 
 ## Todo
-- Better robustness (currently breaks if the mouse is unplugged while the daemon is active)
+- Maybe add some arguments? Custom config file path, quiet mode, different polling interval on reconnect attempts
 
 ## Building
 You will need cmake, make, pkgconf, libevdev and linux-api-headers.
