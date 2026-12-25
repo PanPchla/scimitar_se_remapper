@@ -1,4 +1,5 @@
 #include "binds.h"
+#include "log.h"
 
 #include <stdlib.h>
 #include <stdio.h>
@@ -42,10 +43,10 @@ int* load_binds(char* path) {
 
         char* token1 = strtok(str, "=");
         char* token2 = strtok(NULL, "=");
-        // printf("%d\n", convert_to_code(token2));
         int temp = libevdev_event_code_from_code_name(token2);
         if (temp == -1) {
-            fprintf(stderr, "Unknown key: %s\n", token2);
+            // fprintf(stderr, "Unknown key: %s\n", token2);
+            print_error("Unknown key: %s\n", token2);
             binds[atoi(token1) - 1] = 0;
         } else {
             binds[atoi(token1) - 1] = temp;

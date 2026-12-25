@@ -15,8 +15,13 @@
 
 #include <signal.h>
 
+#include <getopt.h>
+#include <errno.h>
+#include <limits.h>
+
 #include "binds.h"
 #include "path.h"
+#include "log.h"
 
 // Input device ID: bus 0x3 vendor 0x1b1c product 0x2b00 version 0x111
 #define SCIMITAR_WIRELESS_VENDOR 0x1b1c
@@ -33,9 +38,31 @@
 #define SCIMITAR_BLUETOOTH_PRODUCT 0x2b22
 #define SCIMITAR_BLUETOOTH_VERSION 0x708
 
-char* config_path;
+const char* const USAGE = R"""(usage: scimitar_remapd [options]
+  -h
+    print this text and exit
+
+  -v
+    print version string and exit
+
+  -q
+    quiet mode (prevent all terminal output)
+
+  -c path/to/config/file
+    change config file path (default is $XDG_CONFIG_HOME/scimitar_se_remapper/binds.conf)
+
+  -p number
+    change the time between polls when trying to recover from mouse disconnect (default is 1 second)
+
+  -l path/to/logfile
+    specifies a file to log to (anything written to the terminal will additionally be written to this file)
+    neutralized by -q regardless of argument order
+)""";
+
+char* config_path = NULL;
 int* BINDS;
 struct libevdev_uinput* uidev;
+int reconnect_retry_interval = 1;
 
 int match_device(char* file_path) {
     int ret = 0;
@@ -114,7 +141,7 @@ struct libevdev_uinput* get_outdev() {
     struct libevdev_uinput* outdev;
 
     if (libevdev_uinput_create_from_device(template, LIBEVDEV_UINPUT_OPEN_MANAGED, &outdev)) {
-        fputs("failed to create virtual output\n", stderr);
+        print_error("%s", "failed to create virtual output\n");
         return NULL;
     }
 
@@ -133,25 +160,70 @@ void print_binds_handler(int sig) {
     for (int i = 0; i < 12; i++) {
         if (BINDS[i] == 0) {
             const char* temp = libevdev_event_code_get_name(EV_KEY, i + 2);
-            printf("%d: %s\n", i + 1, temp);
+            print_normal("%d: %s\n", i + 1, temp);
         } else {
             const char* temp = libevdev_event_code_get_name(EV_KEY, BINDS[i]);
-            printf("%d: %s\n", i + 1, temp);
+            print_normal("%d: %s\n", i + 1, temp);
         }
     }
 }
 
-int main() {
+int main(int argc, char** argv) {
+    int option;
+
+    while((option = getopt(argc, argv, ":hvc:qp:l:")) != -1) {
+        switch (option) {
+            case 'c':
+                config_path = strdup(optarg);
+                break;
+            case 'q':
+                disable_log();
+                break;
+            case 'p':
+                errno = 0;
+                long temp = strtol(optarg, NULL, 10);
+                if (errno == 0 && temp > 0) {
+                    reconnect_retry_interval = (int)(temp & INT_MAX);
+                } else {
+                    print_error("%s", "error: invalid interval number\n");
+                    exit(EXIT_FAILURE);
+                }
+                break;
+            case 'l':
+                if (write_to_file(optarg)) {
+                    print_error("%s", "error: failed to open log file\n");
+                    exit(EXIT_FAILURE);
+                }
+                break;
+            case 'h':
+                print_normal("%s", USAGE);
+                // puts(USAGE);
+                exit(EXIT_SUCCESS);
+            case 'v':
+                print_normal("%s", VERSION_STRING);
+                // puts(VERSION_STRING);
+                exit(EXIT_SUCCESS);
+            case ':':
+                print_error("error: missing argument for option \"%s\"\nUse -h to get help\n", argv[optind - 1]);
+                exit(EXIT_FAILURE);
+            case '?':
+                print_error("error: unknown argument \"%s\"\nUse -h to get help\n", argv[optind - 1]);
+                exit(EXIT_FAILURE);
+        }
+    }
+
     // what are the odds there's no input devices attached?
     if (access("/dev/input/event0", R_OK | W_OK)) {
-        fputs("permission error, are you root?\n", stderr);
-        return -1;
+        print_error("%s", "permission error, are you root?\n");
+        return EXIT_FAILURE;
     }
     
-    config_path = get_config_filepath();
+    if (config_path == NULL) {
+        config_path = get_config_filepath();
+    }
 
     if (access(config_path, R_OK)) {
-        fprintf(stderr, "failed to read config file (looked at %s)\n", config_path);
+        print_error("failed to read config file (looked at %s)\n", config_path);
         return -1;
     }
     BINDS = load_binds(config_path);
@@ -159,7 +231,7 @@ int main() {
     int fd = get_keypad_fd();
 
     if (fd == -1) {
-        fputs("failed to find mouse :(\n", stderr);
+        print_error("%s", "failed to find mouse :(\n");
         return -1;
     }
 
@@ -205,6 +277,7 @@ int main() {
 
 
     // cleanup
+    log_terminate();
     free(config_path);
     free(BINDS);
     libevdev_uinput_destroy(uidev);
@@ -212,5 +285,5 @@ int main() {
     libevdev_grab(dev, LIBEVDEV_UNGRAB);
     libevdev_free(dev);
 
-    return 0;
+    return EXIT_SUCCESS;
 }

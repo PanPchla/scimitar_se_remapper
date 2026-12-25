@@ -21,6 +21,18 @@ find_package(PkgConfig REQUIRED)
 pkg_search_module(LIBEVDEV REQUIRED libevdev)
 include_directories(${LIBEVDEV_INCLUDE_DIRS})
 
+execute_process(
+    COMMAND git describe
+    OUTPUT_VARIABLE GIT_VERSION
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+)
+
+if("${GIT_VERSION}" STREQUAL "")
+    set(GIT_VERSION "dummy_string")
+endif()
+
+target_compile_definitions(scimitar_remapd PRIVATE VERSION_STRING="${GIT_VERSION}")
+
 target_link_libraries(scimitar_remapd PRIVATE ${LIBEVDEV_LIBRARIES})
 
 add_custom_target(debug

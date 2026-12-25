@@ -2,7 +2,28 @@
 A tiny daemon which translates the default 1-12 keys (which print out '1' to '=') on the side keypad to any other key.
 
 ## Usage
-The daemon needs to be run as root as it accesses the /dev/input files. It takes no arguments.
+```
+usage: scimitar_remapd [options]
+  -h
+    print this text and exit
+
+  -v
+    print version string and exit
+
+  -q
+    quiet mode (prevent all terminal output)
+
+  -c path/to/config/file
+    change config file path (default is $XDG_CONFIG_HOME/scimitar_se_remapper/binds.conf)
+
+  -p number
+    change the time between polls when trying to recover from mouse disconnect (default is 1 second)
+
+  -l path/to/logfile
+    specifies a file to log to (anything written to the terminal will additionally be written to this file)
+    neutralized by -q regardless of argument order
+```
+The daemon needs to be run as root as it accesses the /dev/input files
 
 Alternatively, you can add your user account to the group which owns device files (called input on my system).
 
