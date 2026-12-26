@@ -11,7 +11,6 @@
 #include <linux/input-event-codes.h>
 #include <libevdev/libevdev.h>
 #include <libevdev/libevdev-uinput.h>
-#include <asm-generic/errno-base.h>
 
 #include <signal.h>
 
