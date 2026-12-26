@@ -61,9 +61,11 @@ void print_error(const char* format, ...) {
     time_info = localtime(&current_time);
 
     strftime(time_string, sizeof(time_string), "[%H:%M:%S] ", time_info);
-    fputs(time_string, stderr);
-    if (to_file) {
-        fputs(time_string, logfile);
+    if (should_log) {
+        fputs(time_string, stderr);
+        if (to_file) {
+            fputs(time_string, logfile);
+        }
     }
 
     va_list args;
