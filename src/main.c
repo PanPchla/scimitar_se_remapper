@@ -268,7 +268,7 @@ int main(int argc, char** argv) {
             while (1) {
                 fd = get_keypad_fd();
                 if (fd == -1) {
-                    sleep(1);
+                    sleep(reconnect_retry_interval);
                     continue;
                 }
                 break;
