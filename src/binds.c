@@ -45,7 +45,6 @@ int* load_binds(char* path) {
         char* token2 = strtok(NULL, "=");
         int temp = libevdev_event_code_from_code_name(token2);
         if (temp == -1) {
-            // fprintf(stderr, "Unknown key: %s\n", token2);
             print_error("Unknown key: %s\n", token2);
             binds[atoi(token1) - 1] = 0;
         } else {

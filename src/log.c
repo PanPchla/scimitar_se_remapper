@@ -6,20 +6,6 @@ static int should_log = 1;
 static int to_file = 0;
 static FILE* logfile = NULL;
 
-// int log_init(int log, char* path) {
-//     should_log = log;
-//     if (should_log && path != NULL) {
-//         logfile = fopen(path, "a");
-//         if (logfile == NULL) {
-//             fputs("failed to open logfile\n", stderr);
-//             return -1;
-//         } else {
-//             to_file = 1;
-//         }
-//     }
-//     return 0;
-// }
-
 void disable_log() {
     should_log = 0;
     if (logfile != NULL) {

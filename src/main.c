@@ -64,7 +64,7 @@ const char* const USAGE = R"""(usage: scimitar_remapd [options]
 char* config_path = NULL;
 int* BINDS;
 struct libevdev_uinput* uidev;
-int reconnect_retry_interval = 1;
+unsigned int reconnect_retry_interval = 1;
 
 int match_device(char* file_path) {
     int ret = 0;
@@ -102,7 +102,7 @@ int match_device(char* file_path) {
     return ret;
 }
 
-int get_keypad_fd() {
+int try_get_keypad_fd() {
     int ret = -1;
 
     struct dirent **file_list;
@@ -126,6 +126,20 @@ int get_keypad_fd() {
     free(file_list);
 
     return ret;
+}
+
+// I think this makes sense to inline?
+// !!!return to this later future me!!!
+inline int get_keypad_fd() {
+    int fd = -1;
+    while (fd == -1) {
+            fd = try_get_keypad_fd();
+            if (reconnect_retry_interval > 0) {
+                sleep(reconnect_retry_interval);
+            }
+        }
+
+    return fd;
 }
 
 struct libevdev_uinput* get_outdev() {
@@ -185,8 +199,8 @@ int main(int argc, char** argv) {
             case 'p':
                 errno = 0;
                 long temp = strtol(optarg, NULL, 10);
-                if (errno == 0 && temp > 0) {
-                    reconnect_retry_interval = (int)(temp & INT_MAX);
+                if (errno == 0 && temp >= 0) {
+                    reconnect_retry_interval = (unsigned int)(temp & UINT_MAX);
                 } else {
                     print_error("%s", "error: invalid interval number\n");
                     exit(EXIT_FAILURE);
@@ -203,11 +217,9 @@ int main(int argc, char** argv) {
                 break;
             case 'h':
                 print_normal("%s", USAGE);
-                // puts(USAGE);
                 exit(EXIT_SUCCESS);
             case 'v':
-                print_normal("%s", VERSION_STRING);
-                // puts(VERSION_STRING);
+                print_normal("%s%c", VERSION_STRING, '\n');
                 exit(EXIT_SUCCESS);
             case ':':
                 print_error("error: missing argument for option \"%s\"\nUse -h to get help\n", argv[optind - 1]);
@@ -235,18 +247,16 @@ int main(int argc, char** argv) {
     BINDS = load_binds(config_path);
 
     
-    int fd = get_keypad_fd();
+    int fd = -1;
 
     if (old_behavior) {
+        fd = try_get_keypad_fd();
         if (fd == -1) {
             print_error("%s", "failed to find mouse :(\n");
-            return -1;
+            return EXIT_FAILURE;
         }
     } else {
-        while (fd == -1) {
-            fd = get_keypad_fd();
-            sleep(reconnect_retry_interval);
-        }
+        fd = get_keypad_fd();
     }
 
     struct libevdev* dev;
@@ -265,14 +275,7 @@ int main(int argc, char** argv) {
             signal(SIGUSR1, SIG_DFL);
             libevdev_free(dev);
             libevdev_uinput_destroy(uidev);
-            while (1) {
-                fd = get_keypad_fd();
-                if (fd == -1) {
-                    sleep(reconnect_retry_interval);
-                    continue;
-                }
-                break;
-            }
+            fd = get_keypad_fd();
             libevdev_new_from_fd(fd, &dev);
             libevdev_grab(dev, LIBEVDEV_GRAB);
             uidev = get_outdev();
