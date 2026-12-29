@@ -56,6 +56,9 @@ const char* const USAGE = R"""(usage: scimitar_remapd [options]
   -l path/to/logfile
     specifies a file to log to (anything written to the terminal will additionally be written to this file)
     neutralized by -q regardless of argument order
+
+  -o
+    causes the program to exit if the mouse isn't found at startup (old behavior)
 )""";
 
 char* config_path = NULL;
@@ -169,8 +172,9 @@ void print_binds_handler(int sig) {
 
 int main(int argc, char** argv) {
     int option;
+    int old_behavior = 0;
 
-    while((option = getopt(argc, argv, ":hvc:qp:l:")) != -1) {
+    while((option = getopt(argc, argv, ":hvc:qp:l:o")) != -1) {
         switch (option) {
             case 'c':
                 config_path = strdup(optarg);
@@ -193,6 +197,9 @@ int main(int argc, char** argv) {
                     print_error("%s", "error: failed to open log file\n");
                     exit(EXIT_FAILURE);
                 }
+                break;
+            case 'o':
+                old_behavior = 1;
                 break;
             case 'h':
                 print_normal("%s", USAGE);
@@ -227,11 +234,19 @@ int main(int argc, char** argv) {
     }
     BINDS = load_binds(config_path);
 
+    
     int fd = get_keypad_fd();
 
-    if (fd == -1) {
-        print_error("%s", "failed to find mouse :(\n");
-        return -1;
+    if (old_behavior) {
+        if (fd == -1) {
+            print_error("%s", "failed to find mouse :(\n");
+            return -1;
+        }
+    } else {
+        while (fd == -1) {
+            fd = get_keypad_fd();
+            sleep(reconnect_retry_interval);
+        }
     }
 
     struct libevdev* dev;

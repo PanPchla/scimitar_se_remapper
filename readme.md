@@ -22,6 +22,9 @@ usage: scimitar_remapd [options]
   -l path/to/logfile
     specifies a file to log to (anything written to the terminal will additionally be written to this file)
     neutralized by -q regardless of argument order
+    
+  -o
+    causes the program to exit if the mouse isn't found at startup (old behavior)
 ```
 The daemon needs to be run as root as it accesses the /dev/input files
 
