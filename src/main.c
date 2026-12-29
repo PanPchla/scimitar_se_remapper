@@ -128,9 +128,7 @@ int try_get_keypad_fd() {
     return ret;
 }
 
-// I think this makes sense to inline?
-// !!!return to this later future me!!!
-inline int get_keypad_fd() {
+int get_keypad_fd() {
     int fd = -1;
     while (fd == -1) {
             fd = try_get_keypad_fd();
